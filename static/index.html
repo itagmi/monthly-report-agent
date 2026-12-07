@@ -253,6 +253,7 @@ function renderReport(){
         <h2 style="margin:0">${esc(r.title)} 초안 <span class="badge">${r.source==="claude"?"Claude":"규칙 기반"}</span></h2>
         <div class="row"><button id="copy">카톡용 텍스트 복사</button><button class="primary" id="confirm">확정</button></div>
       </div>
+      <textarea id="copybox" rows="10" hidden aria-label="카톡용 텍스트" style="margin-bottom:12px"></textarea>
       <div class="report-grid">
         <div><h2>근거 메모</h2>
           <ul class="memo-list">${r.memos.map(m=>`<li><b>${md(m.date)}</b>${esc(m.body)}</li>`).join("")}</ul></div>
@@ -276,7 +277,8 @@ function renderReport(){
   }));
   $("#copy").addEventListener("click", async () => {
     const { parent_text } = await api("/api/parent-text", { report: state.report });
-    await navigator.clipboard.writeText(parent_text).then(()=>toast("복사했어요. 카카오톡에 붙여 넣으세요."), ()=>{ prompt("아래 내용을 복사하세요", parent_text); });
+    $("#copybox").hidden = false; $("#copybox").value = parent_text;
+    await navigator.clipboard.writeText(parent_text).then(()=>toast("복사했어요. 카카오톡에 붙여 넣으세요."), ()=>{ $("#copybox").select(); toast("아래 칸의 내용을 복사하세요."); });
   });
   $("#confirm").addEventListener("click", async () => {
     await api(`/api/students/${encodeURIComponent(state.current)}/confirm`, { report: structuredClone(state.report) });
