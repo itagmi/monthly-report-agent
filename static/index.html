@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>월간평가 · 영어 공부방 월간 학습 평가서</title>
+<style>
+  :root{
+    --bg:#f6f5f1; --panel:#fff; --ink:#1d2321; --muted:#5d6763; --line:#e2e0d8;
+    --accent:#1f6b52; --accent-soft:#e3f0ea; --warn:#9a5b00; --warn-soft:#fdf1dc; --bad:#a3312b; --bad-soft:#fbe7e5;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothic",sans-serif}
+  header{display:flex;align-items:center;gap:12px;padding:14px 24px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
+  header h1{font-size:18px;margin:0}
+  header .sub{color:var(--muted);font-size:13px}
+  .badge{font-size:12px;padding:3px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-weight:600}
+  main{display:grid;grid-template-columns:320px 1fr;gap:20px;padding:20px 24px;max-width:1440px;margin:0 auto}
+  @media (max-width:900px){main{grid-template-columns:1fr;padding:16px}}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .panel h2{font-size:15px;margin:0 0 10px}
+  .stack{display:flex;flex-direction:column;gap:16px}
+  textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit;resize:vertical;background:#fff}
+  textarea:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+  button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:8px;padding:9px 14px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  button:disabled{opacity:.5;cursor:default}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .hint{color:var(--muted);font-size:13px;margin:6px 0 0}
+  .replies{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:13px}
+  .replies li{padding:7px 10px;border-radius:8px;background:var(--accent-soft)}
+  .replies li.need_name,.replies li.need_split,.replies li.empty{background:var(--warn-soft);color:var(--warn)}
+  .replies li.duplicate{background:#eee;color:var(--muted)}
+  .students{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+  .students button{width:100%;display:flex;justify-content:space-between;align-items:center;text-align:left;border-color:transparent}
+  .students button[aria-current="true"]{background:var(--accent-soft);border-color:var(--accent)}
+  .students .count{color:var(--muted);font-size:13px}
+  .empty-state{color:var(--muted);text-align:center;padding:60px 20px}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+  th{color:var(--muted);font-weight:600;font-size:13px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media (max-width:1100px){.grid2{grid-template-columns:1fr}}
+  .report-grid{display:grid;grid-template-columns:minmax(220px,1fr) 380px minmax(260px,1fr);gap:16px;align-items:start}
+  @media (max-width:1250px){.report-grid{grid-template-columns:1fr}}
+  .memo-list{list-style:none;margin:0;padding:0;font-size:13px;display:flex;flex-direction:column;gap:6px}
+  .memo-list li{padding:6px 8px;border-left:3px solid var(--line);background:#fafaf7}
+  .memo-list b{color:var(--accent);margin-right:4px}
+  /* 학부모 카드 */
+  .card{width:100%;max-width:380px;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+  .card .top{background:var(--accent);color:#fff;padding:18px 18px 14px}
+  .card .top .ttl{font-size:20px;font-weight:700;margin:0}
+  .card .top .who{font-size:14px;opacity:.92;margin-top:2px}
+  .card .top .acad{font-size:12px;opacity:.8;margin-top:6px}
+  .card section{padding:12px 18px;border-top:1px solid var(--line)}
+  .card h3{font-size:14px;margin:0 0 6px;color:var(--accent)}
+  .card ul{margin:0;padding-left:18px;font-size:13.5px}
+  .card .muted{color:var(--muted);font-size:13px}
+  .bar{display:flex;align-items:center;gap:8px;font-size:13px;margin:4px 0 8px}
+  .bar .seg{flex:1;height:8px;border-radius:4px;background:linear-gradient(90deg,var(--accent-soft),var(--accent))}
+  .bar .end{font-weight:600}
+  .chart{width:100%;height:auto;display:block}
+  .review h3{font-size:14px;margin:12px 0 6px}
+  .review ul{margin:0;padding-left:18px;font-size:13px}
+  .tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 6px;border-radius:4px;margin-right:4px}
+  .tag.ex{background:var(--bad-soft);color:var(--bad)}
+  .tag.ck{background:var(--warn-soft);color:var(--warn)}
+  .tag.wn{background:var(--warn-soft);color:var(--warn)}
+  label{font-size:13px;font-weight:600;color:var(--muted);display:block;margin:10px 0 4px}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+  .toast.show{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <h1>월간평가</h1>
+  <span class="sub" id="academy">영어 공부방 월간 학습 평가서</span>
+  <span class="badge" id="mode">불러오는 중</span>
+</header>
+
+<main>
+  <div class="stack">
+    <section class="panel" aria-labelledby="memo-h">
+      <h2 id="memo-h">수업 메모 보내기</h2>
+      <label for="memo" style="margin-top:0">한 줄에 메모 하나: 날짜 학생 내용</label>
+      <textarea id="memo" rows="5" placeholder="12/3 박지후 문법 현재완료 계속. for/since 구분 못함. 단어 20개 중 14개"></textarea>
+      <div class="row" style="margin-top:8px">
+        <button class="primary" id="send">저장</button>
+        <button id="sample">예시 메모 넣기</button>
+      </div>
+      <p class="hint">이름이 없거나 두 학생이 섞이면 저장하지 않고 다시 물어봅니다.</p>
+      <ul class="replies" id="replies" aria-live="polite"></ul>
+    </section>
+
+    <section class="panel" aria-labelledby="stu-h">
+      <h2 id="stu-h">학생</h2>
+      <ul class="students" id="students"></ul>
+    </section>
+  </div>
+
+  <div class="stack" id="detail">
+    <section class="panel empty-state">왼쪽에서 학생을 고르세요. 처음이라면 "예시 메모 넣기" → "저장"을 눌러 보세요.</section>
+  </div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const $ = (s, el=document) => el.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const state = { academy:"", students:[], current:null, doc:null, month:null, report:null };
+
+async function api(path, body){
+  const res = await fetch(path, body ? {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)} : {});
+  const data = await res.json();
+  if(!res.ok) throw new Error(data.error || "오류가 났어요");
+  return data;
+}
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); setTimeout(()=>t.classList.remove("show"),1800); }
+
+async function loadStudents(){
+  const d = await api("/api/students");
+  state.academy = d.academy; state.students = d.students;
+  $("#academy").textContent = d.academy;
+  $("#mode").textContent = d.mode === "claude" ? "평가서: Claude" : "평가서: 규칙 기반 (API 키 없음)";
+  $("#students").innerHTML = d.students.map(s => `
+    <li><button data-name="${esc(s.name)}" aria-current="${s.name===state.current}">
+      <span>${esc(s.name)} <span class="count">${esc(s.grade)}</span></span>
+      <span class="count">메모 ${s.memo_count}${s.report_months.length ? " · 확정 "+s.report_months.length : ""}</span>
+    </button></li>`).join("");
+}
+
+$("#students").addEventListener("click", e => {
+  const b = e.target.closest("button[data-name]"); if(b) openStudent(b.dataset.name);
+});
+
+$("#sample").addEventListener("click", async () => { $("#memo").value = (await api("/api/sample")).text; });
+$("#send").addEventListener("click", async () => {
+  const text = $("#memo").value.trim(); if(!text) return;
+  const { results } = await api("/api/memos", { text });
+  $("#replies").innerHTML = results.map(r => `<li class="${r.status}">${esc(r.reply)}${r.status!=="saved" && r.status!=="duplicate" ? `<br><span style="opacity:.8">${esc(r.raw)}</span>` : ""}</li>`).join("");
+  $("#memo").value = results.filter(r => r.status==="need_name" || r.status==="need_split").map(r => r.raw).join("\n");
+  await loadStudents();
+  if(state.current) openStudent(state.current);
+});
+
+function months(memos){ return [...new Set(memos.map(m => m.date.slice(0,7)))].sort().reverse(); }
+const md = iso => { const [,m,d]=iso.split("-"); return `${+m}/${+d}`; };
+
+async function openStudent(name){
+  state.current = name; state.report = null;
+  state.doc = await api("/api/students/" + encodeURIComponent(name));
+  const ms = months(state.doc.memos);
+  if(!ms.includes(state.month)) state.month = ms[0] || null;
+  loadStudents();
+  renderDetail();
+}
+
+function renderDetail(){
+  const d = state.doc, ms = months(d.memos);
+  const memos = d.memos.filter(m => state.month && m.date.startsWith(state.month));
+  const units = memos.filter(m => m.grammar_unit);
+  const vocab = memos.filter(m => m.vocab);
+  const confirmed = d.reports.find(r => r.month === state.month);
+  $("#detail").innerHTML = `
+    <section class="panel">
+      <div class="row" style="justify-content:space-between">
+        <h2 style="margin:0">${esc(d.name)} <span class="count" style="color:var(--muted);font-weight:400">${esc(d.grade)}</span></h2>
+        <div class="row">
+          ${ms.length ? `<label for="month" style="margin:0">달</label>
+          <select id="month">${ms.map(m => `<option ${m===state.month?"selected":""} value="${m}">${m.replace("-","년 ")}월</option>`).join("")}</select>` : ""}
+          <button class="primary" id="make" ${memos.length?"":"disabled"}>평가서 만들기</button>
+        </div>
+      </div>
+      ${confirmed ? `<p class="hint">이 달 평가서는 ${esc(confirmed.confirmed_at.replace("T"," "))}에 확정했어요. 다시 만들면 덮어씁니다.</p>` : ""}
+      ${memos.length ? `
+      <div class="grid2" style="margin-top:12px">
+        <div><h2>문법 진도</h2>
+          ${units.length ? `<table><tr><th>날짜</th><th>단원</th></tr>${units.map(m=>`<tr><td>${md(m.date)}</td><td>${esc(m.grammar_unit)}</td></tr>`).join("")}</table>` : `<p class="hint">이번 달 문법 단원 기록 없음</p>`}
+        </div>
+        <div><h2>단어 시험 (20문항)</h2>
+          ${vocab.length ? chart(vocab.map(m=>({date:md(m.date),...m.vocab}))) : `<p class="hint">이번 달 단어 점수 기록 없음</p>`}
+        </div>
+      </div>
+      <h2 style="margin-top:16px">메모 ${memos.length}개 (날짜순)</h2>
+      <ul class="memo-list">${memos.map(m=>`<li><b>${md(m.date)}</b>${m.kind==="상담"?'<span class="tag ck">상담</span>':""}${esc(m.body)}</li>`).join("")}</ul>`
+      : `<p class="empty-state" style="padding:30px">아직 메모가 없어요.</p>`}
+    </section>
+    <div id="report"></div>`;
+  $("#month")?.addEventListener("change", e => { state.month = e.target.value; state.report=null; renderDetail(); });
+  $("#make")?.addEventListener("click", makeReport);
+  if(state.report) renderReport();
+}
+
+function chart(points){
+  const W=320,H=140,P=28, max=Math.max(...points.map(p=>p.total));
+  const x = i => points.length===1 ? W/2 : P + i*(W-2*P)/(points.length-1);
+  const y = v => H-P - (v/max)*(H-2*P);
+  const path = points.map((p,i)=>`${i?"L":"M"}${x(i)},${y(p.correct)}`).join(" ");
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="단어 시험 점수: ${points.map(p=>`${p.date} ${p.correct}/${p.total}`).join(", ")}">
+    <line x1="${P}" y1="${H-P}" x2="${W-P}" y2="${H-P}" stroke="#e2e0d8"/>
+    <line x1="${P}" y1="${y(max)}" x2="${W-P}" y2="${y(max)}" stroke="#e2e0d8" stroke-dasharray="3 3"/>
+    <text x="4" y="${y(max)+4}" font-size="10" fill="#5d6763">${max}</text>
+    <path d="${path}" fill="none" stroke="#1f6b52" stroke-width="2.5"/>
+    ${points.map((p,i)=>`<circle cx="${x(i)}" cy="${y(p.correct)}" r="4" fill="#1f6b52"/>
+      <text x="${x(i)}" y="${y(p.correct)-9}" font-size="11" text-anchor="middle" fill="#1d2321" font-weight="600">${p.correct}</text>
+      <text x="${x(i)}" y="${H-P+15}" font-size="10" text-anchor="middle" fill="#5d6763">${p.date}</text>`).join("")}
+  </svg>`;
+}
+
+async function makeReport(){
+  const b = $("#make"); b.disabled = true; b.textContent = "만드는 중…";
+  try{
+    state.report = await api(`/api/students/${encodeURIComponent(state.current)}/report`, { month: state.month });
+    renderReport();
+    $("#report").scrollIntoView({behavior:"smooth"});
+  }catch(e){ toast(e.message); }
+  b.disabled = false; b.textContent = "평가서 만들기";
+}
+
+function cardHTML(r){
+  const s = r.sections, f = r.facts, p = f.progress;
+  const li = arr => `<ul>${arr.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`;
+  return `<article class="card" aria-label="학부모용 평가서 카드">
+    <div class="top"><p class="ttl">${esc(r.title)}</p>
+      <div class="who">${esc(r.student)} (${esc(r.grade)}) · ${esc(r.period)}</div>
+      <div class="acad">${esc(state.academy)}</div></div>
+    <section><h3>1. 문법</h3>
+      ${p.start ? `<div class="bar"><span>${esc(p.start)}</span><span class="seg" aria-hidden="true"></span><span class="end">${esc(p.end)}</span></div>` : ""}
+      ${li(s.grammar.notes)}</section>
+    <section><h3>2. 단어·독해</h3>
+      ${f.vocab_scores.length ? chart(f.vocab_scores) : ""}
+      ${li(s.vocab_reading.notes)}</section>
+    <section><h3>3. 더 연습할 점</h3>${li(s.practice)}</section>
+    <section><h3>4. 상담·다음 달 계획</h3>${li(s.counsel)}
+      <p class="muted" style="margin:6px 0 2px">다음 달</p>${li(s.next_plan)}</section>
+  </article>`;
+}
+
+const FIELDS = [
+  ["grammar_notes","문법", r=>r.sections.grammar.notes, (r,v)=>r.sections.grammar.notes=v],
+  ["reading","단어·독해 메모", r=>r.sections.vocab_reading.notes, (r,v)=>r.sections.vocab_reading.notes=v],
+  ["practice","더 연습할 점", r=>r.sections.practice, (r,v)=>r.sections.practice=v],
+  ["counsel","상담", r=>r.sections.counsel, (r,v)=>r.sections.counsel=v],
+  ["plan","다음 달 계획", r=>r.sections.next_plan, (r,v)=>r.sections.next_plan=v],
+];
+
+function renderReport(){
+  const r = state.report, rv = r.review;
+  $("#report").innerHTML = `
+    <section class="panel">
+      <div class="row" style="justify-content:space-between;margin-bottom:10px">
+        <h2 style="margin:0">${esc(r.title)} 초안 <span class="badge">${r.source==="claude"?"Claude":"규칙 기반"}</span></h2>
+        <div class="row"><button id="copy">카톡용 텍스트 복사</button><button class="primary" id="confirm">확정</button></div>
+      </div>
+      <div class="report-grid">
+        <div><h2>근거 메모</h2>
+          <ul class="memo-list">${r.memos.map(m=>`<li><b>${md(m.date)}</b>${esc(m.body)}</li>`).join("")}</ul></div>
+        <div id="card">${cardHTML(r)}</div>
+        <div>
+          <div class="review"><h2>검토 메모 <span class="hint">(학부모에게 보내지 않음)</span></h2>
+            ${rv.warnings.length ? `<h3>진도·기록 확인</h3><ul>${rv.warnings.map(w=>`<li><span class="tag wn">확인</span>${esc(w)}</li>`).join("")}</ul>` : ""}
+            <h3>발송에서 제외한 말</h3>${rv.excluded.length ? `<ul>${rv.excluded.map(x=>`<li><span class="tag ex">제외</span>${esc(x.date)} "${esc(x.text)}" · ${esc(x.reason)}</li>`).join("")}</ul>` : `<p class="hint">없음</p>`}
+            <h3>확인 필요</h3>${rv.check.length ? `<ul>${rv.check.map(x=>`<li><span class="tag ck">확인 필요</span>${esc(x.date)} "${esc(x.text)}" · ${esc(x.note)}</li>`).join("")}</ul>` : `<p class="hint">없음</p>`}
+            <p class="hint">${esc(rv.evidence)}</p>
+          </div>
+          <h2 style="margin-top:14px">문장 고치기</h2>
+          <p class="hint" style="margin-top:0">한 줄이 카드의 한 항목입니다. 고치면 카드에 바로 반영돼요.</p>
+          ${FIELDS.map(([id,label,get])=>`<label for="f-${id}">${label}</label><textarea id="f-${id}" rows="${Math.max(2,get(r).length+1)}">${esc(get(r).join("\n"))}</textarea>`).join("")}
+        </div>
+      </div>
+    </section>`;
+  FIELDS.forEach(([id,,,set]) => $("#f-"+id).addEventListener("input", e => {
+    set(state.report, e.target.value.split("\n").map(s=>s.trim()).filter(Boolean));
+    $("#card").innerHTML = cardHTML(state.report);
+  }));
+  $("#copy").addEventListener("click", async () => {
+    const { parent_text } = await api("/api/parent-text", { report: state.report });
+    await navigator.clipboard.writeText(parent_text).then(()=>toast("복사했어요. 카카오톡에 붙여 넣으세요."), ()=>{ prompt("아래 내용을 복사하세요", parent_text); });
+  });
+  $("#confirm").addEventListener("click", async () => {
+    await api(`/api/students/${encodeURIComponent(state.current)}/confirm`, { report: structuredClone(state.report) });
+    toast("확정했어요. 다음 달 진도 비교에 쓰입니다.");
+    const keep = state.report; await openStudent(state.current); state.report = keep; renderReport();
+  });
+}
+
+loadStudents();
+</script>
+</body>
+</html>
