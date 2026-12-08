@@ -15,6 +15,7 @@ class HermesToolTest(unittest.TestCase):
         from agent import store
         self.store = store
         self._old = store.STUDENTS
+        self._old_data = store.DATA
         store.STUDENTS = Path(self.tmp.name) / "students"
         sys.path.insert(0, str(ROOT / "hermes"))
         import report_tool
@@ -22,6 +23,7 @@ class HermesToolTest(unittest.TestCase):
 
     def tearDown(self):
         self.store.STUDENTS = self._old
+        self.store.DATA = self._old_data
         self.tmp.cleanup()
 
     def test_save_month_and_ask(self):
@@ -34,6 +36,28 @@ class HermesToolTest(unittest.TestCase):
         self.assertEqual(m["memo_count"], 1)
         self.assertEqual(m["facts"]["vocab_scores"][0]["correct"], 14)
         self.assertIn("■ 문법", m["rule_draft"])
+
+    def test_html_parent_file_has_no_private_memo_or_review(self):
+        self.store.DATA = Path(self.tmp.name)
+        today = date(2026, 12, 20)
+        self.tool.cmd_save("12/1 박지후 문법 현재완료 경험. 단어 20개 중 14개\n"
+                           "12/5 박지후 단어 20개 중 15개. 피곤해 보였음. 게임 얘기 꺼냄", today)
+        r = self.tool.cmd_html("박지후", "2026-12")
+        html = Path(r["path"]).read_text(encoding="utf-8")
+        self.assertTrue(html.startswith("<!DOCTYPE html>"))
+        self.assertIn("<svg", html)                      # 단어 점수 그래프
+        self.assertIn("현재완료 경험", html)              # 문법 진도표
+        self.assertIn("학부모용 평가서 카드", html)
+        self.assertNotIn("게임", html)                    # 사적인 메모 원문 없음
+        self.assertNotIn("검토 메모", html)
+        self.assertNotIn("<script", html)                # 외부·스크립트 없이 열림
+        self.assertNotIn("http", html)
+        t = self.tool.cmd_html("박지후", "2026-12", with_memos=True)
+        thtml = Path(t["path"]).read_text(encoding="utf-8")
+        self.assertIn("학부모에게 보내지 마세요", thtml)
+        self.assertIn("게임", thtml)
+        self.assertNotIn("검토 메모", thtml)
+        self.assertIn("note", self.tool.cmd_html("김도윤", "2026-12"))
 
     def test_empty_and_unknown(self):
         self.assertIn("note", self.tool.cmd_month("김도윤", "2026-12"))

@@ -6,6 +6,7 @@ Hermes(LLM)가 학생 JSON을 직접 고치지 않고, 이 스크립트를 거�
     python hermes/report_tool.py roster
     python hermes/report_tool.py save "12/1 박지후 문법 현재완료 경험. 단어 20개 중 14개"
     python hermes/report_tool.py month 박지후 [2026-12]
+    python hermes/report_tool.py html 박지후 [2026-12] [--with-memos]
 
 출력은 모두 JSON 한 개입니다 (Hermes가 읽기 쉽게).
 """
@@ -18,7 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from agent import memo_parser, report, store  # noqa: E402
+from agent import html_report, memo_parser, report, store  # noqa: E402
 
 
 def cmd_roster() -> dict:
@@ -60,8 +61,30 @@ def cmd_month(name: str, month: str | None = None) -> dict:
     return out
 
 
+def cmd_html(name: str, month: str | None = None, with_memos: bool = False) -> dict:
+    """학생 리포트 HTML 파일을 만들고 절대경로를 돌려줍니다. 검토 메모는 넣지 않습니다."""
+    if name not in store.roster_names():
+        return {"error": f"'{name}' 학생은 명단에 없습니다.", "roster": store.roster_names()}
+    month = month or date.today().strftime("%Y-%m")
+    memos = sorted(store.memos_for(name, month), key=lambda m: m["date"])
+    if not memos:
+        return {"student": name, "month": month,
+                "note": "이 달 메모가 없습니다. 파일을 만들지 말고 선생님께 메모를 먼저 요청하세요."}
+    doc = store.load(name)
+    confirmed = next((r for r in doc["reports"] if r["month"] == month), None)
+    r = confirmed or report.rule_report(doc, month, memos, store.prev_report(name, month))
+    html = html_report.render(r, memos, store.roster().get("academy", ""), with_memos)
+    out_dir = store.DATA / "reports"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    path = (out_dir / f"{name}-{month}{'-teacher' if with_memos else ''}.html").resolve()
+    path.write_text(html, encoding="utf-8")
+    return {"student": name, "month": month, "path": str(path),
+            "for": "teacher" if with_memos else "parent",
+            "card": "confirmed" if confirmed else "draft"}
+
+
 def main(argv: list[str]) -> int:
-    if not argv or argv[0] not in ("roster", "save", "month"):
+    if not argv or argv[0] not in ("roster", "save", "month", "html"):
         print(__doc__)
         return 2
     cmd, rest = argv[0], argv[1:]
@@ -69,6 +92,13 @@ def main(argv: list[str]) -> int:
         out = cmd_roster()
     elif cmd == "save":
         out = cmd_save(" ".join(rest) if len(rest) != 1 else rest[0])
+    elif cmd == "html":
+        flags = [a for a in rest if a.startswith("--")]
+        args = [a for a in rest if not a.startswith("--")]
+        if not args:
+            print("사용법: html <학생 이름> [YYYY-MM] [--with-memos]")
+            return 2
+        out = cmd_html(args[0], args[1] if len(args) > 1 else None, "--with-memos" in flags)
     else:
         if not rest:
             print("사용법: month <학생 이름> [YYYY-MM]")

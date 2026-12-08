@@ -23,11 +23,14 @@ metadata:
 | 학생 명단 | `python3 hermes/report_tool.py roster` |
 | 메모 저장 | `python3 hermes/report_tool.py save "<선생님이 보낸 메모 원문 그대로>"` |
 | 한 달치 메모·숫자·규칙 초안 | `python3 hermes/report_tool.py month <이름> [YYYY-MM]` |
+| 학생 리포트 HTML 파일 (학부모용) | `python3 hermes/report_tool.py html <이름> [YYYY-MM]` |
+| 선생님용 HTML (메모 원문 포함) | `python3 hermes/report_tool.py html <이름> [YYYY-MM] --with-memos` |
 
 ## When to Use
 
 - 날짜·학생 이름·문법·단어 점수 같은 수업 메모가 오면 → 메모 저장
 - "○○○ 평가서", "○○○ 11월 평가서" → 평가서 초안 만들기
+- "○○○ 화면", "○○○ 리포트 파일", "○○○ 그래프" → HTML 리포트 파일 보내기 (C)
 - 그 밖의 말에는 짧게 사용법을 알려 줍니다.
 
 ## Procedure
@@ -45,6 +48,15 @@ metadata:
 3. `memos`(날짜별 원문), `facts`(진도·점수), `review`(제외·확인 필요·경고), `rule_draft`(규칙 기반 초안)를 읽고
    아래 양식과 규칙으로 문장을 다듬어 답합니다.
 4. 답장 끝에 "— 선생님만 보는 검토 메모 (학부모 전달 X) —"를 달고 `review`의 경고, 확인 필요, 제외 항목을 적습니다.
+
+### C. HTML 리포트 파일 보내기
+1. `html <이름> [YYYY-MM]`을 실행합니다. 선생님이 "메모까지", "선생님용"이라고 하면 `--with-memos`를 붙입니다.
+2. `note`가 있으면 파일을 만들지 말고 메모를 먼저 보내 달라고 답합니다.
+3. 답장 마지막 줄에 `MEDIA:` 뒤에 결과의 `path`(절대경로)를 붙여 적습니다. 예: `MEDIA:/Users/me/monthly-report-agent/data/reports/박지후-2026-12.html`
+   텔레그램에서는 이 줄이 파일 첨부로 바뀌어 전송됩니다. 파일이 오지 않는 환경이면 경로를 그대로 알려 줍니다.
+4. 학부모용 파일에는 문법 진도표, 단어 점수 그래프, 평가서 카드만 있고 검토 메모·메모 원문은 없다고 한 줄로 알려 줍니다.
+   `card`가 `draft`면 "확정 전 초안이라 보내기 전에 고쳐 주세요"라고 덧붙입니다. `--with-memos` 파일은 학부모에게 보내면 안 된다고 알립니다.
+   HTML 파일의 내용을 고치거나 직접 새로 쓰지 않습니다.
 
 ## 평가서 양식 (순서 고정)
 
