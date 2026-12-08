@@ -58,11 +58,16 @@
 | `agent/memo_parser.py` | 워크플로 A: 메모에서 학생·날짜·문법 단원·단어 점수 뽑기, 이름 없으면 되묻기 |
 | `agent/report.py` | 워크플로 B: 한 달치 메모로 평가서 초안 + 검토 메모 만들기 |
 | `agent/skill.md` | 평가서 양식과 금지 규칙 (Claude 시스템 프롬프트로도 씀) |
+| `hermes/skills/monthly-report/SKILL.md` | 같은 양식·금지 규칙을 [Hermes Agent](https://hermes-agent.nousresearch.com/docs) 스킬 형식으로 옮긴 것 |
+| `hermes/report_tool.py` | Hermes가 터미널로 부르는 저장·조회 명령 (`roster` / `save` / `month`) |
+| `hermes/config.example.yaml`, `hermes/env.example` | `~/.hermes/config.yaml`, `~/.hermes/.env`에 넣을 예시 (실제 키 없음) |
+| `AGENTS.md` | Hermes가 이 폴더에서 일할 때 읽는 안내 |
 | `agent/store.py` | 학생별 JSON 저장, 확정한 평가서 보관 |
 | `data/roster.json` | 학생 명단 8명 (가상) |
 | `samples/memos-2026-12.txt` | 테스트용 12월 메모 (가상) |
 | `tests/test_agent.py` | 기획안의 테스트 5세트 |
 | `tests/test_bot.py` | 텔레그램 봇: 가짜 업데이트로 네트워크 없이 시험 |
+| `tests/test_hermes_tool.py` | Hermes용 명령 도구 시험 |
 
 ## 실행 방법
 
@@ -113,6 +118,91 @@ python server.py
 python -m unittest discover tests
 ```
 
+## Hermes Agent로 텔레그램 연결하기 (기획안 방식)
+
+직접 짠 `bot.py` 대신, Nous Research의 오픈소스 에이전트 **Hermes Agent**가 텔레그램 메시지를 받고
+`monthly-report` 스킬에 따라 메모 저장과 평가서 작성을 하게 하는 방법입니다. 두 방식은 같은 `data/students/`를 씁니다
+(같은 텔레그램 봇 토큰으로 `bot.py`와 Hermes를 동시에 켜지는 마세요).
+
+```
+선생님 ──텔레그램──▶ Hermes 게이트웨이 ──▶ LLM이 monthly-report 스킬을 읽음
+                                              │ 메모 → python3 hermes/report_tool.py save "<원문>"
+                                              │ "박지후 평가서" → python3 hermes/report_tool.py month 박지후
+                                              ▼
+                                   data/students/<이름>.json  (웹 화면과 같은 저장소)
+```
+
+- 저장·숫자 추출은 Hermes(LLM)가 아니라 `report_tool.py`가 합니다. LLM이 JSON을 직접 고치다 점수를 바꾸는 일을 막기 위해서입니다.
+- 평가서 문장은 Hermes가 `month` 결과(메모 원문, 점수, 검토 메모, 규칙 기반 초안)를 보고 SKILL.md의 양식과 금지 규칙대로 다듬습니다.
+
+### 1. 설치 (macOS / Linux / WSL2)
+
+공식 문서: [설치](https://hermes-agent.nousresearch.com/docs/getting-started/installation), [텔레그램](https://hermes-agent.nousresearch.com/docs/user-guide/messaging/telegram), [스킬](https://hermes-agent.nousresearch.com/docs/user-guide/features/skills)
+
+```bash
+curl -fsSL https://hermes-agent.nousresearch.com/install.sh | bash
+hermes model        # 모델 제공자 고르기 (예: Anthropic, OpenRouter)
+hermes doctor       # 설치 확인
+```
+
+이 저장소도 받아 둡니다.
+
+```bash
+git clone https://github.com/itagmi/monthly-report-agent.git
+cd monthly-report-agent && pwd     # 이 절대경로를 아래 설정에 씁니다
+```
+
+### 2. 설정 파일
+
+`~/.hermes/config.yaml`에 [`hermes/config.example.yaml`](hermes/config.example.yaml) 내용을 합칩니다 (`/절대경로/...`를 위 `pwd` 값으로).
+
+```yaml
+terminal:
+  backend: local
+  cwd: /절대경로/monthly-report-agent          # 텔레그램 대화의 작업 폴더 = 저장소 루트
+skills:
+  external_dirs:
+    - /절대경로/monthly-report-agent/hermes/skills
+```
+
+`~/.hermes/.env`에 [`hermes/env.example`](hermes/env.example)의 키를 넣습니다. **이 파일은 저장소 밖(홈 폴더)에 있으니 커밋될 일이 없습니다.**
+
+```
+TELEGRAM_BOT_TOKEN=...        # @BotFather 에서 /newbot
+TELEGRAM_ALLOWED_USERS=...    # 내 텔레그램 user ID (숫자, @userinfobot 에게 물어보기)
+ANTHROPIC_API_KEY=...         # hermes model 에서 고른 제공자의 키 하나
+```
+
+`hermes gateway setup`을 실행해 Telegram을 고르면 토큰과 user ID를 대화형으로 넣을 수도 있습니다.
+
+### 3. 스킬 확인 후 게이트웨이 켜기
+
+```bash
+cd /절대경로/monthly-report-agent
+hermes              # CLI에서 /monthly-report 를 쳐서 스킬이 보이는지 먼저 확인
+hermes gateway      # 텔레그램 연결 시작
+```
+
+텔레그램에서 봇에게 보내 봅니다 (스킬이 자동으로 안 잡히면 앞에 `/monthly-report`를 붙입니다).
+
+```
+12/1 박지후 문법 현재완료 경험. 단어 20개 중 14개
+12/11 단어 20개 중 18개          → "누구 메모인가요?" 가 와야 정상
+박지후 평가서                     → 4칸 양식 평가서 + 선생님만 보는 검토 메모
+```
+
+### Hermes 연결: 되는 것 / 직접 해 봐야 하는 것
+
+이 저장소를 만든 환경(클라우드 샌드박스)에서는 공식 설치 스크립트·텔레그램 토큰·모델 키가 없어 **Hermes를 실제로 켜 보지 못했습니다.**
+
+- [x] `hermes/report_tool.py` 저장·되묻기·중복·월별 조회: 테스트 통과 (`tests/test_hermes_tool.py`)
+- [x] SKILL.md 앞부분(frontmatter)을 Hermes 소스의 파서로 읽어 이름·설명·태그가 정상으로 나오는 것 확인
+- [x] `skills.external_dirs` 설정으로 Hermes가 `hermes/skills` 폴더를 스킬 폴더로 잡는 것 확인 (Hermes 소스 코드로 확인)
+- [ ] `hermes gateway`로 실제 텔레그램 메시지를 받아 스킬이 자동으로 골라지는지
+- [ ] 텔레그램 대화에서 Hermes가 `terminal.cwd`(저장소 루트)에서 `python3 hermes/report_tool.py`를 실행하는지 (터미널 명령 승인 창이 뜰 수 있음)
+- [ ] Hermes가 다듬은 평가서가 금지 규칙(지어내지 않기, 점수 그대로)을 지키는지: 실제 모델로 테스트 5세트를 다시 돌려 봐야 함
+- [ ] 월말 자동 알림(Hermes cron)은 아직 설정하지 않음
+
 ## 진행 상황
 
 ### 지금 되는 것
@@ -129,6 +219,7 @@ python -m unittest discover tests
 - [x] 텔레그램 봇: 허용한 chat id만 받기, 긴 답장 나눠 보내기, 가짜 업데이트 테스트 10개 통과
 
 ### 아직 안 되는 것
+- [ ] Hermes Agent 텔레그램 연결: 스킬·설정·명령 도구는 넣었지만 실제 Hermes로는 아직 돌려 보지 못했습니다 (위 "Hermes 연결" 참고).
 - [ ] Claude로 문장 다듬기: 코드는 넣었지만 실제 API 키로는 아직 시험하지 못했습니다. 실패하면 규칙 기반 초안으로 대신 보여 줍니다.
 - [ ] 규칙 기반 문장은 메모체를 그대로 옮긴 느낌이 남습니다 (예: "형태는 됩니다").
 - [ ] 텔레그램 봇을 실제 토큰으로 오래 돌려 보지는 못했습니다 (가짜 업데이트 테스트만 통과). 서버에 상주시키는 설정(서비스 등록)도 아직 없습니다.
