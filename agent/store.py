@@ -122,6 +122,18 @@ def confirm_report(name: str, report: dict) -> None:
     save(doc)
 
 
+def first_visit(key) -> bool:
+    """이 사람(텔레그램 chat id 등)이 처음 왔으면 기록하고 True. data/welcomed.json (커밋 안 됨)."""
+    path = DATA / "welcomed.json"
+    seen = json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
+    key = str(key)
+    if key in seen:
+        return False
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(seen + [key], ensure_ascii=False), encoding="utf-8")
+    return True
+
+
 def summary() -> list[dict]:
     out = []
     for s in roster()["students"]:

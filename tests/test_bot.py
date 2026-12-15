@@ -40,6 +40,28 @@ class BotTests(unittest.TestCase):
     def setUp(self):
         # 테스트마다 빈 저장소
         store.STUDENTS = Path(tempfile.mkdtemp()) / "students"
+        self._data = store.DATA
+        store.DATA = Path(tempfile.mkdtemp())      # 명단·처음 온 사람 기록도 임시 폴더에
+        store.first_visit(111)                     # 기존 테스트의 chat 111은 이미 안내받은 사람
+
+    def tearDown(self):
+        store.DATA = self._data
+
+    def test_first_message_gets_guide_then_result(self):
+        _, reply = bot.handle_update(upd(1, "12/1 박지후 단어 20개 중 14개", chat_id=222), TODAY)
+        self.assertTrue(reply.startswith("처음 오셨네요"))
+        self.assertIn("월간평가 도움말", reply)
+        self.assertTrue(reply.endswith("박지후 · 12/1 저장했어요."))
+        _, again = bot.handle_update(upd(2, "12/2 박지후 단어 20개 중 15개", chat_id=222), TODAY)
+        self.assertEqual(again, "박지후 · 12/2 저장했어요.")      # 두 번째부터는 안내 없음
+        _, hi = bot.handle_update(upd(3, "안녕", chat_id=333), TODAY)
+        self.assertEqual(hi.count("월간평가 도움말"), 1)          # 인사는 안내 한 번만
+
+    def test_unknown_message_gets_guide(self):
+        r = bot.handle_text("오늘 날씨 어때", TODAY)
+        self.assertTrue(r.startswith("무슨 말인지 잘 모르겠어요"))
+        self.assertIn("월간평가 도움말", r)
+        self.assertIn("누구 메모", bot.handle_text("12/11 단어 20개 중 18개", TODAY))   # 메모 같은 말은 여전히 되묻기
 
     def test_save_memo_reply(self):
         self.assertEqual(bot.handle_text("12/1 박지후 문법 현재완료 경험. 단어 20개 중 14개", TODAY),

@@ -51,3 +51,12 @@ def text(bot: bool = False) -> str:
     st = roster_lines()
     out += ["", f"■ 지금 학생 명단 ({len(store.roster()['students'])}명)", *st]
     return "\n".join(out)
+
+
+UNKNOWN = "무슨 말인지 잘 모르겠어요. 아래 예시처럼 보내 주세요."
+WELCOME = "처음 오셨네요! 이렇게 쓰시면 돼요. (다시 보려면 언제든 \"도움말\")"
+
+
+def looks_like_memo(text: str) -> bool:
+    """숫자(날짜·점수)나 수업 낱말이 있으면 메모로 봅니다. 아니면 모르는 말."""
+    return any(c.isdigit() for c in text) or any(w in text for w in ("문법", "단어", "독해", "숙제", "상담", "수업", "시험"))

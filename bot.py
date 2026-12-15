@@ -99,8 +99,12 @@ def handle_text(text: str, today: date | None = None) -> str:
             return f"'{name}' 학생은 명단에 없어요. 명단: {', '.join(store.roster_names())}"
         return report_reply(name, _month(m.group(2), m.group(3), today))
 
+    results = memo_parser.parse_text(text, store.roster_names(), today)
+    if all(r["status"] in ("need_name", "empty") for r in results) and not help_text.looks_like_memo(text):
+        return help_text.UNKNOWN + "\n\n" + help_text.text(bot=True)
+
     replies = []
-    for r in memo_parser.parse_text(text, store.roster_names(), today):
+    for r in results:
         if r["status"] == "saved_ready":
             memo = r["memo"]
             d = date.fromisoformat(memo["date"])
@@ -130,7 +134,11 @@ def handle_update(update: dict, today: date | None = None) -> tuple[int, str] | 
     if "text" not in msg:
         return chat_id, "글자로 된 메모만 받을 수 있어요."
     try:
-        return chat_id, handle_text(msg["text"], today)
+        reply = handle_text(msg["text"], today)
+        if store.first_visit(chat_id) and "월간평가 도움말" not in reply:
+            # 처음 온 사람은 무엇을 보내든 안내를 먼저 받습니다.
+            reply = help_text.WELCOME + "\n\n" + help_text.text(bot=True) + "\n\n――――――\n" + reply
+        return chat_id, reply
     except Exception as e:  # 한 메시지 오류로 봇이 멈추지 않게
         print(f"[봇] 처리 오류: {e!r}", file=sys.stderr)
         return chat_id, "처리 중 오류가 났어요. 잠시 뒤 다시 보내 주세요."

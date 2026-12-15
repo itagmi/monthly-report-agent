@@ -4,5 +4,6 @@ __pycache__/
 # 실제 학생 기록은 올리지 않습니다
 data/students/*.json
 data/roster.local.json
+data/welcomed.json
 .DS_Store
 data/reports/
