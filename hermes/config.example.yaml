@@ -8,3 +8,11 @@ terminal:
 skills:
   external_dirs:
     - /절대경로/monthly-report-agent/hermes/skills   # monthly-report 스킬을 여기서 읽음
+
+# 텔레그램 메뉴(입력창 옆 "메뉴" 버튼) 맨 위에 이 스킬(/monthly_report)을 올립니다.
+# Hermes 게이트웨이는 켜질 때 메뉴를 직접 다시 등록하므로, BotFather의 /setcommands 대신 여기서 정합니다.
+platforms:
+  telegram:
+    extra:
+      command_menu:
+        priority: [monthly_report, new]

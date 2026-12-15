@@ -85,6 +85,9 @@ class BotTests(unittest.TestCase):
         self.assertIn("1. 박지후 (중2)", h)                # 지금 학생 명단도 같이
         self.assertNotIn("박지후 리포트 파일", h)          # bot.py가 못 하는 건 예시로 안내하지 않음
         self.assertIn("박지후", bot.handle_text("명단"))
+        self.assertIn("박지후", bot.handle_text("/list"))
+        self.assertEqual(bot.handle_text("안녕하세요"), h)         # 첫 인사도 도움말
+        self.assertEqual(bot.handle_text("/start"), h)            # 텔레그램 "시작" 버튼
 
     def test_register_flow_end_to_end(self):
         old_data = store.DATA

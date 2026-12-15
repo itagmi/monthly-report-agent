@@ -6,7 +6,7 @@
 - 수업 메모: "12/1 박지후 문법 현재완료 경험. 단어 20개 중 14개" → 학생별 기록에 저장
   (여러 줄을 한 번에 보내도 줄마다 따로 저장합니다)
 - 평가서: "박지후 평가서" 또는 "박지후 11월 평가서" → 그 달 평가서 초안 텍스트
-- "/start", "/help", "도움말" → 한글 도움말 + 학생 명단
+- "/start"(텔레그램 "시작" 버튼), "/help", "도움말", "안녕" → 한글 도움말 + 학생 명단
 - "명단" → 학생 명단
 
 웹 화면(server.py)과 같은 data/students/ 저장소를 씁니다.
@@ -79,7 +79,7 @@ def handle_text(text: str, today: date | None = None) -> str:
     today = today or date.today()
     text = (text or "").strip()
     if not text or text.split()[0].split("@")[0] in ("/start", "/help") \
-            or text.strip(" ?!.") in ("도움말", "도움", "사용법", "명령어", "help"):
+            or text.strip(" ?!.~") in ("도움말", "도움", "사용법", "명령어", "help", "시작", "안녕", "안녕하세요", "처음"):
         return help_text.text(bot=True)
     if text.strip(" ?!.") in ("명단", "학생 명단", "학생명단", "/list"):
         return "\n".join(["지금 학생 명단", *help_text.roster_lines()])
