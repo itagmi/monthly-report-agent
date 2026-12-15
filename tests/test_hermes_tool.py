@@ -63,6 +63,13 @@ class HermesToolTest(unittest.TestCase):
         self.assertIn("note", self.tool.cmd_month("김도윤", "2026-12"))
         self.assertIn("error", self.tool.cmd_month("홍길동", "2026-12"))
 
+    def test_help_lists_commands_and_roster(self):
+        h = self.tool.cmd_help()
+        for say in ("도움말", "학생 등록해줘", "학생 명단 보여줘", "명단에서 빼줘", "평가서", "리포트 파일"):
+            self.assertIn(say, h["text"])
+        self.assertIn("박지후 (중2)", h["text"])
+        self.assertEqual(len(h["students"]), 8)
+
     def test_register_remove_and_save(self):
         self.store.DATA = Path(self.tmp.name)   # 명단 변경은 roster.local.json(임시 폴더)에만
         today = date(2026, 12, 20)

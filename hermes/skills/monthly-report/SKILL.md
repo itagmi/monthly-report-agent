@@ -1,7 +1,7 @@
 ---
 name: monthly-report
 description: 1인 영어 공부방 선생님의 수업 메모를 학생별로 저장하고, "○○○ 평가서" 요청에 월간 학습 평가서 초안과 검토 메모를 만든다.
-version: 0.2.0
+version: 0.3.0
 metadata:
   hermes:
     tags: [education, report, korean, telegram]
@@ -20,6 +20,7 @@ metadata:
 
 | 하는 일 | 명령 |
 |---|---|
+| 도움말 (모든 명령 + 학생 명단) | `python3 hermes/report_tool.py help` |
 | 학생 명단 | `python3 hermes/report_tool.py roster` |
 | 학생 등록 | `python3 hermes/report_tool.py register <이름> [학년]` |
 | 학생 명단에서 빼기 | `python3 hermes/report_tool.py remove <이름>` |
@@ -30,13 +31,14 @@ metadata:
 
 ## When to Use
 
+- "도움말", "사용법", "명령어", "뭐 할 수 있어?", "/help" → `help`를 실행하고 결과의 `text`를 **고치지 말고 그대로** 보냅니다
 - "김민수 학생 등록해줘", "김민수 중1 추가", "새 학생 김민수" → 학생 등록 (D)
 - "학생 명단", "누구누구 있어?" → `roster` 결과의 이름(학년)을 한 줄씩 보여 줍니다
 - "김민수 삭제", "김민수 명단에서 빼줘" → 학생 빼기 (D)
 - 날짜·학생 이름·문법·단어 점수 같은 수업 메모가 오면 → 메모 저장
 - "○○○ 평가서", "○○○ 11월 평가서" → 평가서 초안 만들기
 - "○○○ 화면", "○○○ 리포트 파일", "○○○ 그래프" → HTML 리포트 파일 보내기 (C)
-- 그 밖의 말에는 짧게 사용법을 알려 줍니다.
+- 그 밖의 말이나 무엇을 해야 할지 모를 때는 `help`의 `text`를 보냅니다.
 
 ## Procedure
 

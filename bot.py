@@ -6,7 +6,8 @@
 - 수업 메모: "12/1 박지후 문법 현재완료 경험. 단어 20개 중 14개" → 학생별 기록에 저장
   (여러 줄을 한 번에 보내도 줄마다 따로 저장합니다)
 - 평가서: "박지후 평가서" 또는 "박지후 11월 평가서" → 그 달 평가서 초안 텍스트
-- "/start", "/help" → 사용법
+- "/start", "/help", "도움말" → 한글 도움말 + 학생 명단
+- "명단" → 학생 명단
 
 웹 화면(server.py)과 같은 data/students/ 저장소를 씁니다.
 토큰은 환경변수 TELEGRAM_BOT_TOKEN으로만 받습니다. 저장소에 넣지 마세요.
@@ -26,23 +27,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
-from agent import memo_parser, report, store  # noqa: E402
+from agent import help as help_text, memo_parser, report, store  # noqa: E402
 
 MAX_LEN = 4000  # 텔레그램 메시지 한 개 한도 4096자보다 조금 작게
 ADD_RE = re.compile(r"^\s*(?:학생\s*)?(?:등록|추가)\s+([가-힣A-Za-z]+)(?:\s+(\S+))?\s*$")
 REMOVE_RE = re.compile(r"^\s*(?:학생\s*)?(?:삭제|빼기)\s+([가-힣A-Za-z]+)\s*$")
 REPORT_RE = re.compile(r"^\s*(\S+)\s*(?:(\d{4})\s*[-./년]\s*)?(?:(\d{1,2})\s*월?)?\s*평가서\s*$")
 
-HELP = (
-    "월간평가 봇이에요.\n\n"
-    "• 수업 메모를 보내면 학생별로 저장해요.\n"
-    "  예) 12/1 박지후 문법 현재완료 경험. 단어 20개 중 14개\n"
-    "  여러 줄을 한 번에 보내도 돼요. 날짜가 없으면 오늘 날짜로 저장해요.\n"
-    "• \"박지후 평가서\"라고 보내면 이번 달 평가서 초안을 보내 드려요.\n"
-    "  지난달은 \"박지후 11월 평가서\"처럼 보내 주세요.\n"
-    "• 새 학생은 \"등록 김민수 중1\"(학년은 빼도 돼요), 빼려면 \"삭제 김민수\".\n"
-    "• 확정과 문장 고치기는 웹 화면에서 해 주세요."
-)
 
 
 def load_env() -> None:
@@ -87,8 +78,11 @@ def handle_text(text: str, today: date | None = None) -> str:
     """선생님이 보낸 글 하나에 대한 봇의 답장."""
     today = today or date.today()
     text = (text or "").strip()
-    if not text or text.split()[0].split("@")[0] in ("/start", "/help"):
-        return HELP
+    if not text or text.split()[0].split("@")[0] in ("/start", "/help") \
+            or text.strip(" ?!.") in ("도움말", "도움", "사용법", "명령어", "help"):
+        return help_text.text(bot=True)
+    if text.strip(" ?!.") in ("명단", "학생 명단", "학생명단", "/list"):
+        return "\n".join(["지금 학생 명단", *help_text.roster_lines()])
 
     m = ADD_RE.match(text)
     if m:
@@ -116,7 +110,7 @@ def handle_text(text: str, today: date | None = None) -> str:
                 replies.append(f"{memo['student']} · {d.month}/{d.day} 이미 저장된 메모예요.")
         else:
             replies.append(r["reply"])
-    return "\n".join(replies) or HELP
+    return "\n".join(replies) or help_text.text(bot=True)
 
 
 def allowed_chats() -> set[int]:

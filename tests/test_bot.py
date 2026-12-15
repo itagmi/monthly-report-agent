@@ -80,6 +80,26 @@ class BotTests(unittest.TestCase):
     def test_help(self):
         self.assertIn("평가서", bot.handle_text("/start"))
         self.assertIn("평가서", bot.handle_text("/help@my_bot"))
+        h = bot.handle_text("도움말")
+        self.assertIn("등록 김민수 중1", h)
+        self.assertIn("1. 박지후 (중2)", h)                # 지금 학생 명단도 같이
+        self.assertNotIn("박지후 리포트 파일", h)          # bot.py가 못 하는 건 예시로 안내하지 않음
+        self.assertIn("박지후", bot.handle_text("명단"))
+
+    def test_register_flow_end_to_end(self):
+        old_data = store.DATA
+        store.DATA = Path(tempfile.mkdtemp())   # 명단 변경은 임시 폴더에만
+        try:
+            self.assertIn("누구 메모", bot.handle_text("12/3 김민수 문법 be동사. 단어 20개 중 12개", TODAY))
+            self.assertIn("등록했어요", bot.handle_text("등록 김민수 중1"))
+            self.assertIn("9. 김민수 (중1)", bot.handle_text("명단"))
+            self.assertEqual(bot.handle_text("12/3 김민수 문법 be동사. 단어 20개 중 12개", TODAY),
+                             "김민수 · 12/3 저장했어요.")
+            self.assertIn("김민수 (중1)", bot.handle_text("김민수 평가서", TODAY))
+            self.assertIn("명단에서 뺐어요", bot.handle_text("삭제 김민수"))
+            self.assertIn("명단에 없어요", bot.handle_text("김민수 평가서", TODAY))
+        finally:
+            store.DATA = old_data
 
     def test_poll_once_with_fake_updates(self):
         api = FakeAPI([upd(5, "12/1 박지후 단어 20개 중 14개"), upd(6, "박지후 평가서"),

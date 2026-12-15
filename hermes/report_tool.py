@@ -3,6 +3,7 @@
 Hermes(LLM)가 학생 JSON을 직접 고치지 않고, 이 스크립트를 거쳐서만 저장·조회합니다.
 그래서 이름 인식, 중복 방지, 점수 추출 규칙은 웹 화면·bot.py와 똑같습니다.
 
+    python hermes/report_tool.py help        # 한글 도움말 + 지금 학생 명단
     python hermes/report_tool.py roster
     python hermes/report_tool.py register 김민수 [중1]
     python hermes/report_tool.py remove 김민수
@@ -21,11 +22,16 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from agent import html_report, memo_parser, report, store  # noqa: E402
+from agent import help as help_text, html_report, memo_parser, report, store  # noqa: E402
 
 
 def cmd_roster() -> dict:
     return {"students": store.roster()["students"]}
+
+
+def cmd_help() -> dict:
+    """도움말. `text`는 텔레그램에 그대로 보낼 수 있는 한글 문장입니다."""
+    return {**help_text.as_dict(), "text": help_text.text()}
 
 
 def cmd_register(name: str, grade: str = "") -> dict:
@@ -94,11 +100,13 @@ def cmd_html(name: str, month: str | None = None, with_memos: bool = False) -> d
 
 
 def main(argv: list[str]) -> int:
-    if not argv or argv[0] not in ("roster", "register", "remove", "save", "month", "html"):
+    if not argv or argv[0] not in ("help", "roster", "register", "remove", "save", "month", "html"):
         print(__doc__)
         return 2
     cmd, rest = argv[0], argv[1:]
-    if cmd == "roster":
+    if cmd == "help":
+        out = cmd_help()
+    elif cmd == "roster":
         out = cmd_roster()
     elif cmd in ("register", "remove"):
         if not rest:
