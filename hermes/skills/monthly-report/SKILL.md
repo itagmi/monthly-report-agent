@@ -1,7 +1,7 @@
 ---
 name: monthly-report
 description: 1인 영어 공부방 선생님의 수업 메모를 학생별로 저장하고, "○○○ 평가서" 요청에 월간 학습 평가서 초안과 검토 메모를 만든다.
-version: 0.5.0
+version: 0.6.0
 metadata:
   hermes:
     tags: [education, report, korean, telegram]
@@ -28,6 +28,13 @@ metadata:
 | 한 달치 메모·숫자·규칙 초안 | `python3 hermes/report_tool.py month <이름> [YYYY-MM]` |
 | 학생 리포트 HTML 파일 (학부모용) | `python3 hermes/report_tool.py html <이름> [YYYY-MM]` |
 | 선생님용 HTML (메모 원문 포함) | `python3 hermes/report_tool.py html <이름> [YYYY-MM] --with-memos` |
+
+## 말투 (가장 중요)
+
+- **모든 답장은 한국어로만** 씁니다. 영어 문장을 한 줄도 섞지 않습니다 (명령어·파일 경로·`MEDIA:` 줄만 예외).
+- 도구를 실행하는 과정, 확인하는 과정, 생각을 말하지 않습니다 ("Let me check...", "확인해 볼게요" X). **최종 결과만** 보냅니다.
+- 명령이 실패하면 고치려고 이것저것 시도하거나 오류 내용을 늘어놓지 말고, 한 번만 이렇게 답합니다:
+  "지금 기록 도구가 실행되지 않아요. 잠시 뒤 다시 보내 주시거나, 저장소 폴더에서 `python3 hermes/report_tool.py help`를 실행해 오류를 확인해 주세요."
 
 ## When to Use
 

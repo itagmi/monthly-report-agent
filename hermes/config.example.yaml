@@ -16,3 +16,13 @@ platforms:
     extra:
       command_menu:
         priority: [monthly_report, new]
+
+# 텔레그램에 영어 안내·중간 중얼거림이 나오지 않게 합니다 (Hermes 소스 2026-12-14 기준 키 이름).
+display:
+  language: ko                        # 세션 초기화·홈 채널·팁 같은 Hermes 고정 안내를 한국어로
+  platforms:
+    telegram:
+      interim_assistant_messages: false   # "Let me check..." 같은 중간 메시지 끄기 → 최종 답만
+      tool_progress: "off"                # 도구 실행 진행 표시 끄기
+      show_reasoning: false               # 생각 과정 표시 끄기
+      long_running_notifications: false   # "아직 작업 중" 알림 끄기

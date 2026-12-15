@@ -275,7 +275,32 @@ python3 hermes/report_tool.py html 박지후 2026-12
 
 **실제 결과 (2026-12-08):** 텔레그램에서 "박지후 리포트 파일"을 보내자 Hermes가 `박지후-2026-12.html`을 첨부로 보냈고, 휴대폰에서 바로 열렸습니다 (맨 위 스크린샷).
 
+### 텔레그램에 영어가 섞여 나올 때
+
+Hermes는 기본으로 영어 고정 안내("Session reset!", "No home channel is set...")와 작업 중간 메시지("Let me check...")를 보냅니다.
+[`hermes/config.example.yaml`](hermes/config.example.yaml) 맨 아래 `display:` 부분을 `config.yaml`(프로필이면 `~/.hermes/profiles/<이름>/config.yaml`)에 합쳐 넣고 게이트웨이를 다시 켜세요.
+
+```yaml
+display:
+  language: ko
+  platforms:
+    telegram:
+      interim_assistant_messages: false
+      tool_progress: "off"
+      show_reasoning: false
+      long_running_notifications: false
+```
+
+- `language: ko`: 세션 초기화, 홈 채널, 팁 같은 Hermes 고정 안내가 한국어로 나옵니다.
+- `interim_assistant_messages: false`: "Let me check..." 같은 중간 메시지 없이 최종 답만 옵니다.
+- "홈 채널이 설정되어 있지 않아요" 안내는 봇 대화방에서 **`/sethome`을 한 번** 보내면 다시 나오지 않습니다.
+- 그래도 남을 수 있는 영어: 모델 이름·제공자 같은 고유명사, 한국어 번역이 없는 일부 Hermes 안내, 모델이 스킬 규칙을 어기고 영어로 답하는 경우입니다. 스킬에 "한국어로만, 결과만" 규칙을 넣었지만 작은 모델(예: deepseek flash)은 가끔 어길 수 있습니다.
+
+> 확인 상태: 위 설정 키는 Hermes 소스(2026-12-14 버전, `gateway/display_config.py`, `locales/ko.yaml`)를 읽고 고른 것이고, 실제 봇으로는 아직 확인하지 않았습니다.
+
 ### 막혔을 때 (직접 써 보며 알게 된 것)
+
+- **"report tool crashed on import"가 나오면** 맥 기본 파이썬(3.9)에서 안 되는 문법이 들어간 버전입니다 (2026-12-15에 고침, `0ab2d10`). `git pull` 후 `python3 hermes/report_tool.py help`가 한글 도움말을 내는지 먼저 확인하세요.
 
 - `hermes -p monthly-report ...`처럼 프로필을 쓰면 설정은 `~/.hermes/config.yaml`이 아니라 **`~/.hermes/profiles/monthly-report/config.yaml`과 `~/.hermes/profiles/monthly-report/.env`**에 둡니다.
 - **같은 텔레그램 봇 토큰을 default(`~/.hermes/.env`)와 프로필 `.env` 양쪽에 넣으면 중복 오류가 납니다.** 토큰은 한쪽에만 두세요.
