@@ -70,6 +70,8 @@
   label{font-size:13px;font-weight:600;color:var(--muted);display:block;margin:10px 0 4px}
   .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
   .toast.show{opacity:1}
+  #add-form input{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;background:#fff}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 </style>
 </head>
 <body>
@@ -96,6 +98,13 @@
     <section class="panel" aria-labelledby="stu-h">
       <h2 id="stu-h">학생</h2>
       <ul class="students" id="students"></ul>
+      <form id="add-form" class="row" style="margin-top:10px" autocomplete="off">
+        <label for="add-name" class="sr-only" style="margin:0">새 학생 이름</label>
+        <input id="add-name" placeholder="새 학생 이름" style="flex:1;min-width:0">
+        <label for="add-grade" class="sr-only" style="margin:0">학년</label>
+        <input id="add-grade" placeholder="학년(선택)" style="width:90px">
+        <button type="submit">등록</button>
+      </form>
     </section>
   </div>
 
@@ -134,6 +143,17 @@ $("#students").addEventListener("click", e => {
   const b = e.target.closest("button[data-name]"); if(b) openStudent(b.dataset.name);
 });
 
+$("#add-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const name = $("#add-name").value.trim(); if(!name) return;
+  try {
+    const r = await api("/api/students", { name, grade: $("#add-grade").value.trim() });
+    toast(r.warning ? r.reply + " " + r.warning : r.reply);
+    if(r.status === "added"){ $("#add-name").value = ""; $("#add-grade").value = ""; }
+    await loadStudents();
+  } catch(err){ toast(err.message); }
+});
+
 $("#sample").addEventListener("click", async () => { $("#memo").value = (await api("/api/sample")).text; });
 $("#send").addEventListener("click", async () => {
   const text = $("#memo").value.trim(); if(!text) return;
@@ -170,6 +190,7 @@ function renderDetail(){
           ${ms.length ? `<label for="month" style="margin:0">달</label>
           <select id="month">${ms.map(m => `<option ${m===state.month?"selected":""} value="${m}">${m.replace("-","년 ")}월</option>`).join("")}</select>` : ""}
           <button class="primary" id="make" ${memos.length?"":"disabled"}>평가서 만들기</button>
+          <button id="remove" title="명단에서만 빼요. 메모 기록은 남아요.">명단에서 빼기</button>
         </div>
       </div>
       ${confirmed ? `<p class="hint">이 달 평가서는 ${esc(confirmed.confirmed_at.replace("T"," "))}에 확정했어요. 다시 만들면 덮어씁니다.</p>` : ""}
@@ -189,6 +210,13 @@ function renderDetail(){
     <div id="report"></div>`;
   $("#month")?.addEventListener("change", e => { state.month = e.target.value; state.report=null; renderDetail(); });
   $("#make")?.addEventListener("click", makeReport);
+  $("#remove").addEventListener("click", async () => {
+    if(!confirm(`${d.name} 학생을 명단에서 뺄까요? 메모 기록은 남고, 다시 등록하면 돌아와요.`)) return;
+    const r = await api(`/api/students/${encodeURIComponent(d.name)}/remove`, {});
+    toast(r.reply); state.current = null; state.doc = null; state.report = null;
+    $("#detail").innerHTML = `<section class="panel empty-state">왼쪽에서 학생을 고르세요.</section>`;
+    await loadStudents();
+  });
   if(state.report) renderReport();
 }
 
@@ -223,7 +251,7 @@ function cardHTML(r){
   const li = arr => `<ul>${arr.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`;
   return `<article class="card" aria-label="학부모용 평가서 카드">
     <div class="top"><p class="ttl">${esc(r.title)}</p>
-      <div class="who">${esc(r.student)} (${esc(r.grade)}) · ${esc(r.period)}</div>
+      <div class="who">${esc(r.student)}${r.grade ? " ("+esc(r.grade)+")" : ""} · ${esc(r.period)}</div>
       <div class="acad">${esc(state.academy)}</div></div>
     <section><h3>1. 문법</h3>
       ${p.start ? `<div class="bar"><span>${esc(p.start)}</span><span class="seg" aria-hidden="true"></span><span class="end">${esc(p.end)}</span></div>` : ""}

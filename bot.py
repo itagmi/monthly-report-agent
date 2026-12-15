@@ -29,6 +29,8 @@ sys.path.insert(0, str(ROOT))
 from agent import memo_parser, report, store  # noqa: E402
 
 MAX_LEN = 4000  # 텔레그램 메시지 한 개 한도 4096자보다 조금 작게
+ADD_RE = re.compile(r"^\s*(?:학생\s*)?(?:등록|추가)\s+([가-힣A-Za-z]+)(?:\s+(\S+))?\s*$")
+REMOVE_RE = re.compile(r"^\s*(?:학생\s*)?(?:삭제|빼기)\s+([가-힣A-Za-z]+)\s*$")
 REPORT_RE = re.compile(r"^\s*(\S+)\s*(?:(\d{4})\s*[-./년]\s*)?(?:(\d{1,2})\s*월?)?\s*평가서\s*$")
 
 HELP = (
@@ -38,6 +40,7 @@ HELP = (
     "  여러 줄을 한 번에 보내도 돼요. 날짜가 없으면 오늘 날짜로 저장해요.\n"
     "• \"박지후 평가서\"라고 보내면 이번 달 평가서 초안을 보내 드려요.\n"
     "  지난달은 \"박지후 11월 평가서\"처럼 보내 주세요.\n"
+    "• 새 학생은 \"등록 김민수 중1\"(학년은 빼도 돼요), 빼려면 \"삭제 김민수\".\n"
     "• 확정과 문장 고치기는 웹 화면에서 해 주세요."
 )
 
@@ -86,6 +89,14 @@ def handle_text(text: str, today: date | None = None) -> str:
     text = (text or "").strip()
     if not text or text.split()[0].split("@")[0] in ("/start", "/help"):
         return HELP
+
+    m = ADD_RE.match(text)
+    if m:
+        r = store.add_student(m.group(1), m.group(2) or "")
+        return r["reply"] + (f"\n{r['warning']}" if r.get("warning") else "")
+    m = REMOVE_RE.match(text)
+    if m:
+        return store.remove_student(m.group(1))["reply"]
 
     m = REPORT_RE.match(text)
     if m:

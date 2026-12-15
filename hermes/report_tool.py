@@ -4,6 +4,8 @@ Hermes(LLM)가 학생 JSON을 직접 고치지 않고, 이 스크립트를 거�
 그래서 이름 인식, 중복 방지, 점수 추출 규칙은 웹 화면·bot.py와 똑같습니다.
 
     python hermes/report_tool.py roster
+    python hermes/report_tool.py register 김민수 [중1]
+    python hermes/report_tool.py remove 김민수
     python hermes/report_tool.py save "12/1 박지후 문법 현재완료 경험. 단어 20개 중 14개"
     python hermes/report_tool.py month 박지후 [2026-12]
     python hermes/report_tool.py html 박지후 [2026-12] [--with-memos]
@@ -24,6 +26,14 @@ from agent import html_report, memo_parser, report, store  # noqa: E402
 
 def cmd_roster() -> dict:
     return {"students": store.roster()["students"]}
+
+
+def cmd_register(name: str, grade: str = "") -> dict:
+    return store.add_student(name, grade)
+
+
+def cmd_remove(name: str) -> dict:
+    return store.remove_student(name)
 
 
 def cmd_save(text: str, today: date | None = None) -> dict:
@@ -84,12 +94,18 @@ def cmd_html(name: str, month: str | None = None, with_memos: bool = False) -> d
 
 
 def main(argv: list[str]) -> int:
-    if not argv or argv[0] not in ("roster", "save", "month", "html"):
+    if not argv or argv[0] not in ("roster", "register", "remove", "save", "month", "html"):
         print(__doc__)
         return 2
     cmd, rest = argv[0], argv[1:]
     if cmd == "roster":
         out = cmd_roster()
+    elif cmd in ("register", "remove"):
+        if not rest:
+            print(f"사용법: {cmd} <학생 이름>" + (" [학년]" if cmd == "register" else ""))
+            return 2
+        out = cmd_register(rest[0], rest[1] if len(rest) > 1 else "") if cmd == "register" \
+            else cmd_remove(rest[0])
     elif cmd == "save":
         out = cmd_save(" ".join(rest) if len(rest) != 1 else rest[0])
     elif cmd == "html":

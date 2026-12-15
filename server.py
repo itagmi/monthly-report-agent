@@ -75,7 +75,16 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         path = unquote(urlparse(self.path).path)
         data = self._body()
-        if path == "/api/memos":
+        if path == "/api/students":
+            r = store.add_student(data.get("name", ""), data.get("grade", ""))
+            if r["status"] == "invalid":
+                return self._json({**r, "error": r["reply"]}, 400)
+            self._json(r)
+        elif path.startswith("/api/students/") and path.endswith("/remove"):
+            r = store.remove_student(path.split("/")[3])
+            self._json(r if r["status"] == "removed" else {**r, "error": r["reply"]},
+                       200 if r["status"] == "removed" else 404)
+        elif path == "/api/memos":
             results = memo_parser.parse_text(data.get("text", ""), store.roster_names())
             for r in results:
                 if r["status"] == "saved_ready":

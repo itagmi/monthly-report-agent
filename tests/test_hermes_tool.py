@@ -63,6 +63,31 @@ class HermesToolTest(unittest.TestCase):
         self.assertIn("note", self.tool.cmd_month("김도윤", "2026-12"))
         self.assertIn("error", self.tool.cmd_month("홍길동", "2026-12"))
 
+    def test_register_remove_and_save(self):
+        self.store.DATA = Path(self.tmp.name)   # 명단 변경은 roster.local.json(임시 폴더)에만
+        today = date(2026, 12, 20)
+        self.assertEqual(self.tool.cmd_save("12/3 김민수 단어 20개 중 12개", today)["results"][0]["status"],
+                         "ask_teacher")
+        r = self.tool.cmd_register("김민수", "중1")
+        self.assertEqual(r["status"], "added")
+        self.assertEqual(self.tool.cmd_register("김민수")["status"], "exists")
+        self.assertEqual(self.tool.cmd_register("x1/../")["status"], "invalid")
+        self.assertIn("warning", self.tool.cmd_register("민수"))
+        self.assertIn("김민수", [s["name"] for s in self.tool.cmd_roster()["students"]])
+        self.assertEqual(self.tool.cmd_save("12/3 김민수 단어 20개 중 12개", today)["results"][0]["status"],
+                         "ask_teacher")  # '민수'도 명단에 있어 두 이름이 겹침 → 되묻기
+        self.tool.cmd_remove("민수")
+        self.assertEqual(self.tool.cmd_save("12/3 김민수 단어 20개 중 12개", today)["results"][0]["status"],
+                         "saved")
+        self.assertIn("(중1)", self.tool.cmd_month("김민수", "2026-12")["rule_draft"])
+        self.assertEqual(self.tool.cmd_remove("김민수")["status"], "removed")
+        self.assertEqual(self.tool.cmd_remove("김민수")["status"], "not_found")
+        self.tool.cmd_register("김민수")         # 다시 등록하면 메모가 돌아옴
+        self.assertEqual(self.tool.cmd_month("김민수", "2026-12")["memo_count"], 1)
+        # 예시 명단 파일은 그대로
+        base = (ROOT / "data" / "roster.json").read_text(encoding="utf-8")
+        self.assertNotIn("김민수", base)
+
 
 if __name__ == "__main__":
     unittest.main()

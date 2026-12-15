@@ -256,7 +256,8 @@ def make_report(student: dict, month: str, memos: list[dict], prev_report: dict 
 def parent_text(r: dict) -> str:
     """카카오톡에 붙여 넣을 학부모용 텍스트. 검토 메모는 넣지 않습니다."""
     s, f = r["sections"], r["facts"]
-    out = [f"[{r['title']}]", f"{r['student']} ({r['grade']}) · {r['period']}", ""]
+    who = f"{r['student']} ({r['grade']})" if r.get("grade") else r["student"]
+    out = [f"[{r['title']}]", f"{who} · {r['period']}", ""]
     out += ["■ 문법", f"진도: {s['grammar']['progress']}", *[f"- {x}" for x in s["grammar"]["notes"]], ""]
     out.append("■ 단어·독해")
     if f["vocab_scores"]:

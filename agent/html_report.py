@@ -64,7 +64,7 @@ def card_html(r: dict, academy: str) -> str:
     bar = (f'<div class="bar"><span>{escape(p["start"])}</span><span class="seg" aria-hidden="true"></span>'
            f'<span class="end">{escape(p["end"])}</span></div>') if p.get("start") else ""
     return (f'<article class="card" aria-label="학부모용 평가서 카드"><div class="top"><p class="ttl">{escape(r["title"])}</p>'
-            f'<div class="who">{escape(r["student"])} ({escape(r["grade"])}) · {escape(r["period"])}</div>'
+            f'<div class="who">{escape(r["student"])}{f" ({escape(r['grade'])})" if r.get("grade") else ""} · {escape(r["period"])}</div>'
             f'<div class="acad">{escape(academy)}</div></div>'
             f'<section><h3>1. 문법</h3>{bar}{_ul(s["grammar"]["notes"])}</section>'
             f'<section><h3>2. 단어·독해</h3>{chart_svg(f["vocab_scores"]) if f["vocab_scores"] else ""}{_ul(s["vocab_reading"]["notes"])}</section>'

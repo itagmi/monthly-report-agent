@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from datetime import datetime
 from pathlib import Path
 
@@ -16,8 +17,58 @@ DATA = Path(os.environ.get("DATA_DIR", ROOT / "data"))
 STUDENTS = DATA / "students"
 
 
+def _local_roster() -> Path:
+    # 선생님이 등록·삭제한 명단. git에 올라가지 않아서 `git pull`과 부딪히지 않습니다.
+    return DATA / "roster.local.json"
+
+
 def roster() -> dict:
-    return json.loads((ROOT / "data" / "roster.json").read_text(encoding="utf-8"))
+    """명단. 등록·삭제를 한 번이라도 했으면 data/roster.local.json, 아니면 예시 명단 data/roster.json."""
+    local = _local_roster()
+    src = local if local.exists() else ROOT / "data" / "roster.json"
+    return json.loads(src.read_text(encoding="utf-8"))
+
+
+def _save_roster(r: dict) -> None:
+    local = _local_roster()
+    local.parent.mkdir(parents=True, exist_ok=True)
+    local.write_text(json.dumps(r, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+NAME_RE = re.compile(r"^[가-힣A-Za-z][가-힣A-Za-z ]{0,18}[가-힣A-Za-z]$")
+
+
+def add_student(name: str, grade: str = "") -> dict:
+    """학생 등록. status: added | exists | invalid. 이름이 다른 학생 이름에 포함되면 warning을 붙입니다."""
+    name = re.sub(r"\s+", " ", (name or "").strip())
+    grade = (grade or "").strip()[:10]
+    if not NAME_RE.match(name):
+        return {"status": "invalid", "name": name,
+                "reply": "이름은 한글이나 영문 2~20자로 적어 주세요. (숫자·기호 X)"}
+    r = roster()
+    for s in r["students"]:
+        if s["name"] == name:
+            return {"status": "exists", "student": s, "reply": f"{name} 학생은 이미 명단에 있어요."}
+    r = {**r, "students": r["students"] + [{"name": name, "grade": grade}]}
+    _save_roster(r)
+    out = {"status": "added", "student": {"name": name, "grade": grade},
+           "reply": f"{name}{f' ({grade})' if grade else ''} 학생을 등록했어요."}
+    clash = [s["name"] for s in r["students"] if s["name"] != name and (s["name"] in name or name in s["name"])]
+    if clash:
+        out["warning"] = (f"'{name}'와 '{clash[0]}'처럼 한 이름이 다른 이름 안에 들어 있으면 "
+                          "메모에서 학생을 헷갈릴 수 있어요. 성까지 붙인 이름을 쓰세요.")
+    return out
+
+
+def remove_student(name: str) -> dict:
+    """명단에서만 뺍니다. 메모 파일(data/students/<이름>.json)은 지우지 않아서 다시 등록하면 돌아옵니다."""
+    name = (name or "").strip()
+    r = roster()
+    if name not in [s["name"] for s in r["students"]]:
+        return {"status": "not_found", "reply": f"'{name}' 학생은 명단에 없어요."}
+    _save_roster({**r, "students": [s for s in r["students"] if s["name"] != name]})
+    return {"status": "removed", "name": name,
+            "reply": f"{name} 학생을 명단에서 뺐어요. 메모 기록은 남겨 두었고, 다시 등록하면 돌아옵니다."}
 
 
 def roster_names() -> list[str]:
@@ -34,7 +85,7 @@ def load(name: str) -> dict:
     p = _path(name)
     if p.exists():
         return json.loads(p.read_text(encoding="utf-8"))
-    grade = next(s["grade"] for s in roster()["students"] if s["name"] == name)
+    grade = next(s.get("grade", "") for s in roster()["students"] if s["name"] == name)
     return {"name": name, "grade": grade, "memos": [], "reports": []}
 
 
